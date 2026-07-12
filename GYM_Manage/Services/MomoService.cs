@@ -1,4 +1,4 @@
-﻿using GYM_Manage.Data;                 // DbContext
+using GYM_Manage.Data;
 using GYM_Manage.Models.Momo;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
@@ -19,7 +19,6 @@ namespace GYM_Manage.Services
             _db = db;
         }
 
-        // ❶ Khớp interface: Controller chỉ truyền maGoiTap
         public async Task<MomoPaymentResponse> CreatePaymentAsync(int maGoiTap)
         {
             var goiTap = await _db.GoiTaps
@@ -32,28 +31,55 @@ namespace GYM_Manage.Services
             return await CreatePaymentAsync(maGoiTap.ToString(), goiTap.GiaTien);
         }
 
-        // ❷ Overload: có sẵn số tiền
-        public async Task<MomoPaymentResponse> CreatePaymentAsync(string maGoiTap, decimal tongTien)
+        public Task<MomoPaymentResponse> CreatePaymentAsync(string maGoiTap, decimal tongTien)
         {
-            // Đọc cấu hình MoMo
-            string endpoint = _configuration["MoMo:Endpoint"];
-            string partnerCode = _configuration["MoMo:PartnerCode"];
-            string accessKey = _configuration["MoMo:AccessKey"];
-            string secretKey = _configuration["MoMo:SecretKey"];
-            string redirectUrl = _configuration["MoMo:RedirectUrl"];
-            string ipnUrl = _configuration["MoMo:IpnUrl"];
+            var redirectUrl = _configuration["MoMo:RedirectUrl"] ?? "";
+            var ipnUrl = _configuration["MoMo:IpnUrl"] ?? "";
+            return CreatePaymentAsync(int.Parse(maGoiTap), tongTien, "", redirectUrl, ipnUrl);
+        }
 
-            // Khởi tạo tham số giao dịch
+        public async Task<MomoPaymentResponse> CreatePaymentAsync(
+            int maGoiTap,
+            decimal tongTien,
+            string extraData,
+            string redirectUrl,
+            string ipnUrl)
+        {
+            string endpoint = _configuration["MoMo:Endpoint"] ?? "";
+            string partnerCode = _configuration["MoMo:PartnerCode"] ?? "";
+            string accessKey = _configuration["MoMo:AccessKey"] ?? "";
+            string secretKey = _configuration["MoMo:SecretKey"] ?? "";
+
+            if (string.IsNullOrWhiteSpace(partnerCode) ||
+                string.IsNullOrWhiteSpace(accessKey) ||
+                string.IsNullOrWhiteSpace(secretKey))
+            {
+                throw new InvalidOperationException("Chưa cấu hình thông tin MoMo (PartnerCode, AccessKey, SecretKey).");
+            }
+
+            if (string.IsNullOrWhiteSpace(redirectUrl))
+                throw new InvalidOperationException("Chưa cấu hình RedirectUrl cho MoMo.");
+
+            extraData ??= "";
+
             string orderId = Guid.NewGuid().ToString();
             string requestId = Guid.NewGuid().ToString();
             string orderInfo = $"Thanh toán gói tập {maGoiTap}";
             string amount = decimal.Truncate(tongTien).ToString(CultureInfo.InvariantCulture);
 
-            // Tạo rawHash theo đúng thứ tự tham số MoMo yêu cầu
+            Console.WriteLine("=== MoMo Debug ===");
+            Console.WriteLine($"PartnerCode: {partnerCode}");
+            Console.WriteLine($"AccessKey: {accessKey}");
+            Console.WriteLine($"Endpoint: {endpoint}");
+            Console.WriteLine($"Amount: {amount}");
+            Console.WriteLine($"ExtraData: {extraData}");
+            Console.WriteLine($"ExtraData Length: {extraData.Length}");
+            Console.WriteLine("================");
+
             string rawHash =
                 $"accessKey={accessKey}" +
                 $"&amount={amount}" +
-                $"&extraData=" +
+                $"&extraData={extraData}" +
                 $"&ipnUrl={ipnUrl}" +
                 $"&orderId={orderId}" +
                 $"&orderInfo={orderInfo}" +
@@ -62,7 +88,10 @@ namespace GYM_Manage.Services
                 $"&requestId={requestId}" +
                 $"&requestType=captureWallet";
 
+            Console.WriteLine($"RawHash: {rawHash}");
+
             string signature = SignSHA256(rawHash, secretKey);
+            Console.WriteLine($"Signature: {signature}");
 
             var requestData = new
             {
@@ -74,26 +103,31 @@ namespace GYM_Manage.Services
                 orderInfo,
                 redirectUrl,
                 ipnUrl,
-                extraData = "",
+                extraData,
                 requestType = "captureWallet",
                 signature,
                 lang = "vi"
             };
 
+            string requestJson = JsonConvert.SerializeObject(requestData);
+            Console.WriteLine($"Request JSON: {requestJson}");
+
             using var client = new HttpClient();
-            var content = new StringContent(JsonConvert.SerializeObject(requestData), Encoding.UTF8, "application/json");
+            var content = new StringContent(requestJson, Encoding.UTF8, "application/json");
             var response = await client.PostAsync(endpoint, content);
             var responseContent = await response.Content.ReadAsStringAsync();
+            Console.WriteLine($"Response: {responseContent}");
 
-            // Giả định bạn đã có class MomoPaymentResponse (Models.Momo)
             var momoResp = JsonConvert.DeserializeObject<MomoPaymentResponse>(responseContent);
             if (momoResp == null)
-                throw new InvalidOperationException("MoMo trả về dữ liệu không hợp lệ.");
+                throw new InvalidOperationException($"MoMo trả về dữ liệu không hợp lệ: {responseContent}");
+
+            if (momoResp.ResultCode != 0)
+                throw new InvalidOperationException($"MoMo lỗi: {momoResp.Message ?? "Không có thông báo"} (ResultCode: {momoResp.ResultCode}, Phản hồi: {responseContent})");
 
             return momoResp;
         }
 
-        // Helper ký HMAC-SHA256
         private static string SignSHA256(string rawData, string secretKey)
         {
             using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secretKey));

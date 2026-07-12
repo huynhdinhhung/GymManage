@@ -1,4 +1,5 @@
 @using GYM_Manage.Models
+@using GYM_Manage.Helpers
 
 @{
     ViewData["Title"] = "Thanh Toán Gói Tập";
@@ -13,25 +14,11 @@
     int? maCaDaChon = ViewBag.MaCa != null ? Convert.ToInt32(ViewBag.MaCa) : null;
 
     var danhSachHLV = ViewBag.DanhSachHLV as List<HuanLuyenVien>;
+    var caDaChon = ViewBag.CaDaChon as CaLamViec;
 
     HuanLuyenVien hlvDaChon = (maHlvDaChon != null && danhSachHLV != null)
         ? danhSachHLV.FirstOrDefault(h => h.MaHuanLuyenVien == maHlvDaChon.Value)
         : null;
-
-    string ThuText(int thu)
-    {
-        return thu switch
-        {
-            1 => "Thứ 2",
-            2 => "Thứ 3",
-            3 => "Thứ 4",
-            4 => "Thứ 5",
-            5 => "Thứ 6",
-            6 => "Thứ 7",
-            7 => "Chủ nhật",
-            _ => "Không rõ"
-        };
-    }
 }
 
 <div class="container py-5">
@@ -95,8 +82,12 @@
                         <div class="bg-warning bg-opacity-25 p-3 rounded mb-4">
                             <h5 class="fw-bold text-danger mb-3">Lịch huấn luyện (VIP)</h5>
                             <p><strong>HLV:</strong> @hlvDaChon.HoTen</p>
-                            <p><strong>Thứ:</strong> @ThuText(thuDaChon.Value)</p>
-                            <p><strong>Ca:</strong> @maCaDaChon</p>
+                            <p><strong>Thứ:</strong> @LichTapHelper.GetThuText(thuDaChon.Value)</p>
+                            <p><strong>Ca:</strong> @(caDaChon?.TenCa ?? maCaDaChon?.ToString())</p>
+                            @if (caDaChon != null)
+                            {
+                                <p><strong>Giờ:</strong> @caDaChon.GioBatDau.ToString(@"hh\:mm") - @caDaChon.GioKetThuc.ToString(@"hh\:mm")</p>
+                            }
                         </div>
                     }
 
@@ -117,6 +108,7 @@
                 <div class="card-body p-4">
 
                     <form asp-action="ThanhToan" method="post" id="paymentForm">
+                        @Html.AntiForgeryToken()
 
                         <input type="hidden" name="maGoiTap" value="@goiTap.MaGoiTap" />
                         <input type="hidden" name="maNguoiDung" value="@nguoiDung.MaNguoiDung" />
@@ -231,7 +223,15 @@
 
     function submitMomoPayment() {
         const form = document.getElementById("paymentForm");
+
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+
+        document.getElementById("momo").checked = true;
         form.action = "/Payment/CreatePaymentMomo";
+        form.method = "post";
         form.submit();
     }
 </script>

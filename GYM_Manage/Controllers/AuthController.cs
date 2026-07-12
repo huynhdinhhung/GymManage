@@ -259,6 +259,45 @@ namespace GYM_Manage.Controllers
             return RedirectToAction("Login");
         }
 
+        // ============================== TEMP TEST ENDPOINT - GENERATE HASH & LIST USERS
+        [HttpGet("Test")]
+        public async Task<IActionResult> Test()
+        {
+            var hash123 = PasswordHelper.HashPassword("123");
+            var hash123456 = PasswordHelper.HashPassword("123456");
+            var users = await _context.NguoiDungs.AsNoTracking().ToListAsync();
+            return Json(new 
+            { 
+                Hash123 = hash123, 
+                Hash123456 = hash123456, 
+                Users = users.Select(u => new { u.MaNguoiDung, u.TenDangNhap, u.MatKhau, u.TrangThai, u.VaiTro }) 
+            });
+        }
+
+        // ============================== TEMP ENDPOINT - RESET ADMIN PASSWORD TO 123456
+        [HttpGet("ResetAdminPassword")]
+        public async Task<IActionResult> ResetAdminPassword()
+        {
+            var adminUser = await _context.NguoiDungs.FirstOrDefaultAsync(u => u.TenDangNhap == "admin");
+            var hunhUser = await _context.NguoiDungs.FirstOrDefaultAsync(u => u.TenDangNhap == "hunh");
+            var hash123456 = PasswordHelper.HashPassword("123456");
+            
+            if (adminUser != null)
+            {
+                adminUser.MatKhau = hash123456;
+                adminUser.TrangThai = "HoatDong";
+            }
+            
+            if (hunhUser != null)
+            {
+                hunhUser.MatKhau = hash123456;
+                hunhUser.TrangThai = "HoatDong";
+            }
+            
+            await _context.SaveChangesAsync();
+            return Json(new { Success = true, Message = "Passwords reset to 123456 for admin and hunh" });
+        }
+
         // ============================== ĐĂNG XUẤT
         [HttpPost("Logout")]
         public IActionResult Logout()

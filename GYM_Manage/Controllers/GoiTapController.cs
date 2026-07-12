@@ -1,4 +1,5 @@
 using GYM_Manage.Data;
+using GYM_Manage.Helpers;
 using GYM_Manage.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -209,12 +210,23 @@ namespace GYM_Manage.Controllers
                 .OrderBy(h => h.HoTen)
                 .ToListAsync();
 
+            TempData.Keep("MaHuanLuyenVien");
+            TempData.Keep("ThuTrongTuan");
+            TempData.Keep("MaCa");
+
             ViewBag.GoiTap = goiTap;
             ViewBag.NguoiDung = nguoiDung;
             ViewBag.MaHuanLuyenVien = TempData.Peek("MaHuanLuyenVien");
             ViewBag.ThuTrongTuan = TempData.Peek("ThuTrongTuan");
             ViewBag.MaCa = TempData.Peek("MaCa");
 
+            var maCaRaw = TempData.Peek("MaCa")?.ToString();
+            if (!string.IsNullOrEmpty(maCaRaw) && int.TryParse(maCaRaw, out var maCaId))
+            {
+                ViewBag.CaDaChon = await _context.CaLamViecs
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(c => c.MaCa == maCaId);
+            }
 
             return View();
         }
@@ -316,12 +328,13 @@ namespace GYM_Manage.Controllers
                 }
 
                 // Đăng ký gói tập
+                var ngayBatDau = DateTime.Today;
                 var dk = new DangKyGoiTap
                 {
                     MaThanhVien = thanhVien.MaThanhVien,
                     MaGoiTap = maGoiTap,
-                    NgayBatDau = DateTime.Now,
-                    NgayKetThuc = DateTime.Now.AddDays(goiTap.ThoiHan),
+                    NgayBatDau = ngayBatDau,
+                    NgayKetThuc = ngayBatDau.AddDays(goiTap.ThoiHan),
                     TrangThai = "HoatDong",
                     MaHuanLuyenVien = MaHuanLuyenVien,
                     ThuTrongTuan = ThuTrongTuan,
@@ -334,35 +347,8 @@ namespace GYM_Manage.Controllers
                 await _context.Entry(dk).ReloadAsync();
 
                 // === TẠO LỊCH TẬP VIP CHO THÀNH VIÊN ===
-                if (dk.MaHuanLuyenVien != null && dk.ThuTrongTuan != null && dk.MaCa != null)
-                {
-                    // Lấy lịch làm việc tương ứng của HLV
-                    var lichLam = await _context.LichLamViecHLVs
-                        .Where(x =>
-                            x.MaHuanLuyenVien == dk.MaHuanLuyenVien &&
-                            x.ThuTrongTuan == dk.ThuTrongTuan &&
-                            x.MaCa == dk.MaCa)
-                        .FirstOrDefaultAsync();
-
-                    if (lichLam != null)
-                    {
-                        var lichTap = new LichTapThanhVien
-                        {
-                            MaDangKy = dk.MaDangKy,
-                            MaThanhVien = dk.MaThanhVien,
-                            MaHuanLuyenVien = dk.MaHuanLuyenVien.Value,
-                            MaHuanLuyenVienThayThe = null,
-                            MaCa = dk.MaCa.Value,
-
-                            NgayTap = DateTime.Today.AddDays(1),
-                            IsHLVThayThe = false
-                        };
-
-                        _context.LichTapThanhViens.Add(lichTap);
-                        await _context.SaveChangesAsync();
-                    }
-
-                }
+                if (await VipScheduleHelper.CreateVipScheduleAsync(_context, dk, dk.NgayBatDau, dk.NgayKetThuc))
+                    await _context.SaveChangesAsync();
 
 
                 // Lưu thanh toán

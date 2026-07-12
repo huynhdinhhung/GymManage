@@ -5,11 +5,13 @@ namespace GYM_Manage.Models.Momo
     public class MomoPaymentResponse
     {
         [JsonProperty("payUrl")]
-        public string PayUrl { get; set; }
+        public string? PayUrl { get; set; }
 
-        // Bạn có thể thêm các field khác nếu cần debug:
         [JsonProperty("message")]
-        public string Message { get; set; }
+        public string? Message { get; set; }
+
+        [JsonProperty("resultCode")]
+        public int ResultCode { get; set; }
 
         [JsonProperty("errorCode")]
         public int ErrorCode { get; set; }

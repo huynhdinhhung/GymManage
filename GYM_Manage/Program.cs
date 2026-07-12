@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +10,7 @@ using Hangfire; // <--- thêm
 using Hangfire.SqlServer; // <--- thêm
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.UseUrls("http://localhost:8080");
 
 // ================== DỊCH VỤ ==================
 builder.Services.AddScoped<IMomoService, MomoService>();

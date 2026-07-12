@@ -1,10 +1,9 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.EntityFrameworkCore;
 
 namespace GYM_Manage.Models
 {
-    [Table("NguoiDungs")]
     [Index(nameof(TenDangNhap), IsUnique = true)]
     [Index(nameof(Email), IsUnique = true)]
     public class NguoiDung

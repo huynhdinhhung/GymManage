@@ -148,9 +148,19 @@
 </div>
 
 <!-- AJAX + LOGIC -->
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
 
 <script>
+    const thuLabels = {
+        1: "Thứ 2",
+        2: "Thứ 3",
+        3: "Thứ 4",
+        4: "Thứ 5",
+        5: "Thứ 6",
+        6: "Thứ 7",
+        7: "Chủ nhật"
+    };
+
     $(function () {
 
         // Load lịch khi chọn HLV
@@ -185,9 +195,10 @@
                 `;
 
                 data.forEach(item => {
+                    const thuLabel = thuLabels[item.thu] || item.thu;
                     html += `
                         <tr>
-                            <td>${item.thu}</td>
+                            <td>${thuLabel}</td>
                             <td>${item.ca}</td>
                             <td>${item.gio}</td>
                             <td>

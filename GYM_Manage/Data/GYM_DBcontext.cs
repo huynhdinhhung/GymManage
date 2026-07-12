@@ -1,4 +1,4 @@
-﻿using GYM_Manage.Models;
+using GYM_Manage.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace GYM_Manage.Data
@@ -28,6 +28,23 @@ namespace GYM_Manage.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            // ========== CONFIGURE TABLE NAMES (PLURAL, MATCH DATABASE) ==========
+            modelBuilder.Entity<NguoiDung>().ToTable("NguoiDungs");
+            modelBuilder.Entity<ThanhVien>().ToTable("ThanhViens");
+            modelBuilder.Entity<HuanLuyenVien>().ToTable("HuanLuyenViens");
+            modelBuilder.Entity<CaLamViec>().ToTable("CaLamViec");
+            modelBuilder.Entity<LichLamViecHLV>().ToTable("LichLamViecHLVs");
+            modelBuilder.Entity<GoiTap>().ToTable("GoiTaps");
+            modelBuilder.Entity<DangKyGoiTap>().ToTable("DangKyGoiTaps");
+            modelBuilder.Entity<ThanhToan>().ToTable("ThanhToans");
+            modelBuilder.Entity<HoaDon>().ToTable("HoaDons");
+            modelBuilder.Entity<ThietBi>().ToTable("ThietBis");
+            modelBuilder.Entity<BaiViet>().ToTable("BaiViets");
+            modelBuilder.Entity<YeuCauDoiLich>().ToTable("YeuCauDoiLichs");
+            modelBuilder.Entity<ThongBao>().ToTable("ThongBaos");
+            modelBuilder.Entity<LichTapThanhVien>().ToTable("LichTapThanhViens");
+            modelBuilder.Entity<OtpCode>().ToTable("OtpCodes");
 
             // UNIQUE USERNAME
             modelBuilder.Entity<NguoiDung>()
